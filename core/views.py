@@ -383,18 +383,24 @@ def panel_projects(request):
                 if user_id:
                     task.assigned_to_id = int(user_id)
                 task.save()
-        elif action == "update_task":
-            task = _get404(Task, id=request.POST.get("task_id", ""))
+            elif action == "update_task":
+        task = _get404(Task, id=request.POST.get("task_id", ""))
+        # Only the person the task belongs to may change its
+        # status. The owner (and everyone else) only SEES the
+        # result - they cannot mark someone else's work done.
+        if task.assigned_to_id == request.user.id:
             task.status = request.POST.get("status", task.status)
             task.save()
-        return _predirect("/api/panel/projects/")
-    projects = Project.objects.order_by("-id")
-    tasks = Task.objects.select_related(
-        "project", "assigned_to").order_by("-id")[:20]
-    users = U.objects.filter(is_active=True).order_by("username")
-    return _prender(request, "panel_projects.html",
-                    {"projects": projects, "tasks": tasks, "users": users,
-                     "task_statuses": ["Pending", "In Progress", "Done"]})
+    return _predirect("/api/panel/projects/")
+projects = Project.objects.order_by("-id")
+tasks = Task.objects.select_related(
+    "project", "assigned_to").order_by("-id")[:20]
+users = U.objects.filter(is_active=True).order_by("username")
+return _prender(request, "panel_projects.html",
+                {"projects": projects, "tasks": tasks, "users": users,
+                 "me": request.user,
+                 "task_statuses": ["Pending", "In Progress", "Done"]})
+
 
 
 @_plogin(login_url=LOGIN_PAGE)
