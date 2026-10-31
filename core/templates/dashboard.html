@@ -382,20 +382,48 @@
             window.speechSynthesis.speak(utterance);
         }
 
+        // REAL screen reading (added by Tanbin AI) - the button now
+        // takes ONE photo of the shared screen and attaches it, so
+        // pressing Send shows it to the AI, which reads it and tells
+        // the fix. Sharing stops right after the photo - the app
+        // never keeps watching the screen.
         async function requestScreenFix() {
-            isVoiceInput = true;
+            let stream = null;
             try {
-                const mediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-                toggleAvatar(true);
-                document.getElementById('avatarStatus').innerText = "Analyzing live screen...";
-
-                setTimeout(() => {
-                    mediaStream.getTracks().forEach(track => track.stop());
-                    const msg = "I have analyzed your live screen and resolved the issue.";
-                    appendMessage("AI", msg);
-                    speakText(msg);
-                }, 3500);
-            } catch (err) { alert("Screen capture permission was denied."); }
+                stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+            } catch (err) {
+                alert("Screen capture permission was denied.");
+                return;
+            }
+            try {
+                document.getElementById('avatarStatus').innerText = "Reading your screen...";
+                const video = document.createElement('video');
+                video.srcObject = stream;
+                video.muted = true;
+                await video.play();
+                await new Promise(r => setTimeout(r, 600));
+                const vw = video.videoWidth || 1280;
+                const vh = video.videoHeight || 720;
+                const scale = Math.min(1, 1600 / vw);
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(vw * scale);
+                canvas.height = Math.round(vh * scale);
+                canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+                if (!blob) throw new Error("capture failed");
+                const file = new File([blob], 'screen-capture.png', { type: 'image/png' });
+                setAttachedFile(file);
+                const input = document.getElementById('userInput');
+                if (!input.value.trim()) {
+                    input.value = "আমার screen-এর এই ছবিটা দেখো — কোথায় কী সমস্যা হচ্ছে আর আমি কী করবো, বলে দাও।";
+                }
+                input.focus();
+                document.getElementById('avatarStatus').innerText = "Screen captured - press Send and I will look at it.";
+            } catch (e) {
+                alert("Could not read the screen. Please try again.");
+            } finally {
+                if (stream) stream.getTracks().forEach(t => t.stop());
+            }
         }
 
         function formatAI(text) {
