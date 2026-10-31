@@ -58,12 +58,20 @@
 <h2 class="font-bold text-cyan-300 mb-3">Recent Tasks</h2>
 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
   {% for t in tasks %}
-  <div class="border-b border-slate-800 py-2 last:border-0 flex justify-between gap-4">
+  <div class="border-b border-slate-800 py-3 last:border-0 flex flex-wrap items-center justify-between gap-3">
     <div>
       <p class="text-sm font-medium">{{ t.title }}</p>
-      <p class="text-xs text-slate-400">{{ t.project.name }}</p>
+      <p class="text-xs text-slate-400">{{ t.project.name }} · {{ t.assigned_to.username|default:"Unassigned" }}</p>
     </div>
-    <p class="text-xs text-slate-300 whitespace-nowrap">{{ t.assigned_to.username|default:"Unassigned" }} · {{ t.status }}</p>
+    <form method="post" class="flex items-center gap-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_task">
+      <input type="hidden" name="task_id" value="{{ t.id }}">
+      <select name="status" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+        {% for s in task_statuses %}<option {% if t.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <button class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-4 py-2 rounded-lg text-sm font-semibold transition border border-cyan-800/40">Update</button>
+    </form>
   </div>
   {% empty %}
   <p class="text-sm text-slate-400">No tasks yet.</p>
