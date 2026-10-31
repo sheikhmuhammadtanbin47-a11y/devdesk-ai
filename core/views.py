@@ -217,7 +217,7 @@ def transcribe_voice(request):
         return _JsonResponse({"error": "No API key found"}, status=500)
     try:
         from groq import Groq
-        client = Groq(api_key=groq_key)
+        client = Groq(api_key=key)
         result = client.audio.transcriptions.create(
             file=(audio.name or "voice.webm", audio_bytes),
             model="whisper-large-v3",
@@ -237,6 +237,7 @@ def transcribe_voice(request):
 # everywhere else - so a password cannot be shared with an
 # outsider and used by two people at once.
 # ============================================================
+
 from django.contrib.auth.signals import user_logged_in as _user_logged_in
 from django.contrib.sessions.models import Session as _Session
 from django.dispatch import receiver as _receiver
@@ -334,17 +335,15 @@ def _panel_counts():
     from django.contrib.auth import get_user_model
     U = get_user_model()
     return {
-    "projects": Project.objects.count(),
-    "open_bugs": Bug.objects.filter(status="Open").count(),
-    # "Tasks" on the Overview means work still LEFT to do -
-    # a finished (Done) task drops out of this count.
-    "tasks": Task.objects.exclude(status="Done").count(),
-    "tasks_done": Task.objects.filter(status="Done").count(),
-    "members": U.objects.count(),
-    "documents": Document.objects.count(),
-}
-
-
+        "projects": Project.objects.count(),
+        "open_bugs": Bug.objects.filter(status="Open").count(),
+        # "Tasks" on the Overview means work still LEFT to do -
+        # a finished (Done) task drops out of this count.
+        "tasks": Task.objects.exclude(status="Done").count(),
+        "tasks_done": Task.objects.filter(status="Done").count(),
+        "members": U.objects.count(),
+        "documents": Document.objects.count(),
+    }
 
 
 @_plogin(login_url=LOGIN_PAGE)
@@ -383,24 +382,23 @@ def panel_projects(request):
                 if user_id:
                     task.assigned_to_id = int(user_id)
                 task.save()
-            elif action == "update_task":
-        task = _get404(Task, id=request.POST.get("task_id", ""))
-        # Only the person the task belongs to may change its
-        # status. The owner (and everyone else) only SEES the
-        # result - they cannot mark someone else's work done.
-        if task.assigned_to_id == request.user.id:
-            task.status = request.POST.get("status", task.status)
-            task.save()
-    return _predirect("/api/panel/projects/")
-projects = Project.objects.order_by("-id")
-tasks = Task.objects.select_related(
-    "project", "assigned_to").order_by("-id")[:20]
-users = U.objects.filter(is_active=True).order_by("username")
-return _prender(request, "panel_projects.html",
-                {"projects": projects, "tasks": tasks, "users": users,
-                 "me": request.user,
-                 "task_statuses": ["Pending", "In Progress", "Done"]})
-
+        elif action == "update_task":
+            task = _get404(Task, id=request.POST.get("task_id", ""))
+            # Only the person the task belongs to may change its
+            # status. The owner (and everyone else) only SEES the
+            # result - they cannot mark someone else's work done.
+            if task.assigned_to_id == request.user.id:
+                task.status = request.POST.get("status", task.status)
+                task.save()
+        return _predirect("/api/panel/projects/")
+    projects = Project.objects.order_by("-id")
+    tasks = Task.objects.select_related(
+        "project", "assigned_to").order_by("-id")[:20]
+    users = U.objects.filter(is_active=True).order_by("username")
+    return _prender(request, "panel_projects.html",
+                    {"projects": projects, "tasks": tasks, "users": users,
+                     "me": request.user,
+                     "task_statuses": ["Pending", "In Progress", "Done"]})
 
 
 @_plogin(login_url=LOGIN_PAGE)
