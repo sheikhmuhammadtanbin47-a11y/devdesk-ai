@@ -13,8 +13,9 @@
     <p class="text-3xl font-bold text-red-400 mt-1">{{ open_bugs }}</p>
   </div>
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-    <p class="text-xs text-slate-400 uppercase tracking-wider">Tasks</p>
+    <p class="text-xs text-slate-400 uppercase tracking-wider">Tasks Left</p>
     <p class="text-3xl font-bold text-cyan-400 mt-1">{{ tasks }}</p>
+    {% if tasks_done %}<p class="text-xs text-emerald-400 mt-1">{{ tasks_done }} done ✓</p>{% endif %}
   </div>
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
     <p class="text-xs text-slate-400 uppercase tracking-wider">Team Members</p>
@@ -42,8 +43,9 @@
     <h2 class="font-bold text-cyan-300 mb-3"><i class="fa-solid fa-list-check mr-2"></i>Recent Tasks</h2>
     {% for t in recent_tasks %}
     <div class="border-b border-slate-800 py-2 last:border-0">
-      <p class="text-sm font-medium">{{ t.title }}</p>
-      <p class="text-xs text-slate-400">{{ t.project.name }} — {{ t.assigned_to.username|default:"Unassigned" }} — {{ t.status }}</p>
+      <p class="text-sm font-medium"><span class="{% if t.status == 'Done' %}text-slate-500 line-through{% endif %}">{{ t.title }}</span></p>
+      <p class="text-xs text-slate-400 mt-0.5">{{ t.project.name }} — {{ t.assigned_to.username|default:"Unassigned" }}</p>
+      <p class="mt-1">{% if t.status == "Done" %}<span class="bg-emerald-900/50 text-emerald-300 px-2 py-0.5 rounded-full text-xs font-bold">DONE ✓</span>{% elif t.status == "In Progress" %}<span class="bg-amber-900/50 text-amber-300 px-2 py-0.5 rounded-full text-xs">In Progress</span>{% else %}<span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-xs">Pending</span>{% endif %}</p>
     </div>
     {% empty %}
     <p class="text-sm text-slate-400">No tasks yet.</p>
