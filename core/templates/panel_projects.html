@@ -65,7 +65,7 @@
       </p>
       <p class="text-xs text-slate-400">{{ t.project.name }} · {{ t.assigned_to.username|default:"Unassigned" }}</p>
     </div>
-    {% if t.assigned_to == me %}
+    {% if t.assigned_to == me or t.assigned_to == user %}
     <form method="post" class="flex items-center gap-2">
       {% csrf_token %}
       <input type="hidden" name="action" value="update_task">
