@@ -334,12 +334,17 @@ def _panel_counts():
     from django.contrib.auth import get_user_model
     U = get_user_model()
     return {
-        "projects": Project.objects.count(),
-        "open_bugs": Bug.objects.filter(status="Open").count(),
-        "tasks": Task.objects.count(),
-        "members": U.objects.count(),
-        "documents": Document.objects.count(),
-    }
+    "projects": Project.objects.count(),
+    "open_bugs": Bug.objects.filter(status="Open").count(),
+    # "Tasks" on the Overview means work still LEFT to do -
+    # a finished (Done) task drops out of this count.
+    "tasks": Task.objects.exclude(status="Done").count(),
+    "tasks_done": Task.objects.filter(status="Done").count(),
+    "members": U.objects.count(),
+    "documents": Document.objects.count(),
+}
+
+
 
 
 @_plogin(login_url=LOGIN_PAGE)
