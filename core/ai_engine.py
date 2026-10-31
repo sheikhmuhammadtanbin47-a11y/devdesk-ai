@@ -74,21 +74,127 @@ def _read_pdf_text(doc_path):
         return ""
 
 
-def _company_context_from_db():
-    """Optional: read company info from the Django Documents model.
-    Never crashes the chat - if anything does not match, returns ""."""
+# ============================================================
+# REAL RAG (added) - the AI now reads the company's OWN
+# uploaded documents. The Document rows hold FILES (not text),
+# so this reads each file, pulls its text out, cuts it into
+# small pieces, and picks only the pieces that match the
+# question. Company answers then come from the company's own
+# papers - not from the web and never invented.
+# ============================================================
+_DOC_TEXT_CACHE = {}
+
+
+_RAG_SPLIT = _re.compile(
+    r"[\s\.,;:!?\(\)\[\]\{\}\"'/\\|<>@#$%^&*+=~`\-–—।॥]+")
+
+
+def _rag_words(text):
+    """Split text into a set of words for matching. Splits only
+    on spaces and punctuation, so Bangla words keep their vowel
+    signs and joined letters whole (ভর্তি, ফি stay in one piece)."""
+    return set(w for w in _RAG_SPLIT.split((text or "").lower())
+               if len(w) >= 2)
+
+
+def _rag_chunks(text, size=1000):
+    """Cut a document's text into small pieces of about `size`
+    characters, keeping whole lines together when possible."""
+    pieces = []
+    current = ""
+    for para in (text or "").split("\n"):
+        para = para.strip()
+        if not para:
+            continue
+        while len(para) > size:
+            if current:
+                pieces.append(current)
+                current = ""
+            pieces.append(para[:size])
+            para = para[size:]
+        if len(current) + len(para) + 1 > size and current:
+            pieces.append(current)
+            current = para
+        else:
+            current = (current + "\n" + para) if current else para
+    if current:
+        pieces.append(current)
+    return pieces
+
+
+def _stored_doc_chunks():
+    """(file label, chunk) pairs for every uploaded company
+    document. File text is cached, so a file is only re-read
+    after it changes."""
     try:
         from core.models import Document
+    except Exception:
+        return []
+    chunks = []
+    for doc in Document.objects.all()[:30]:
+        try:
+            f = doc.file
+            if not f:
+                continue
+            try:
+                stamp = (f.size, str(getattr(doc, "uploaded_at", "")))
+            except Exception:
+                stamp = None
+            label = (getattr(doc, "file_name", "") or
+                     getattr(f, "name", "") or "document")
+            cached = _DOC_TEXT_CACHE.get(doc.id)
+            if cached and cached[0] == stamp:
+                text = cached[1]
+            else:
+                with f.open("rb") as fh:
+                    data = fh.read()
+                text = _extract_file_text(label, data)
+                if text == "__NEED_DOCX__":
+                    text = ""
+                _DOC_TEXT_CACHE[doc.id] = (stamp, text)
+            for piece in _rag_chunks(text):
+                chunks.append((label, piece))
+        except Exception:
+            continue
+    return chunks
+
+
+def _company_context_from_db(question=""):
+    """REAL RAG over the company's uploaded documents: find the
+    pieces of the company's own files that match the question
+    and hand only those to the AI. Returns "" when nothing in
+    the documents matches - the chat then behaves as before.
+    Never crashes the chat."""
+    try:
+        q_words = _rag_words(question)
+        if not q_words:
+            return ""
+        scored = []
+        for label, piece in _stored_doc_chunks():
+            matched = q_words & _rag_words(piece)
+            weight = sum(len(w) for w in matched)
+            if len(matched) >= 2 or weight >= 6:
+                scored.append((weight, label, piece))
+        if not scored:
+            return ""
+        scored.sort(key=lambda item: -item[0])
         parts = []
-        for doc in Document.objects.all()[:20]:
-            for field in ("content", "text", "description", "body", "details"):
-                value = getattr(doc, field, None)
-                if value:
-                    parts.append(str(value))
-                    break
-        return "\n\n".join(parts)[:20000]
+        total = 0
+        for weight, label, piece in scored[:3]:
+            block = f"COMPANY DOCUMENT: {label}\n{piece}"
+            parts.append(block)
+            total += len(block)
+            if total >= 7000:
+                break
+        if not parts:
+            return ""
+        return ("THE COMPANY'S OWN DOCUMENTS (the company's own "
+                "files - for questions about this company, answer "
+                "from these, and mention which document the answer "
+                "came from):\n\n" + "\n\n---\n\n".join(parts))
     except Exception:
         return ""
+
 
 
 SYSTEM_PROMPT = (
