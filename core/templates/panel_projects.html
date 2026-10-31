@@ -60,7 +60,9 @@
   {% for t in tasks %}
   <div class="border-b border-slate-800 py-3 last:border-0 flex flex-wrap items-center justify-between gap-3">
     <div>
-      <p class="text-sm font-medium">{{ t.title }}</p>
+      <p class="text-sm font-medium"><span class="{% if t.status == 'Done' %}text-slate-500 line-through{% endif %}">{{ t.title }}</span>
+        {% if t.status == "Done" %}<span class="bg-emerald-900/50 text-emerald-300 px-2 py-0.5 rounded-full text-xs font-bold">DONE ✓</span>{% elif t.status == "In Progress" %}<span class="bg-amber-900/50 text-amber-300 px-2 py-0.5 rounded-full text-xs">In Progress</span>{% endif %}
+      </p>
       <p class="text-xs text-slate-400">{{ t.project.name }} · {{ t.assigned_to.username|default:"Unassigned" }}</p>
     </div>
     <form method="post" class="flex items-center gap-2">
