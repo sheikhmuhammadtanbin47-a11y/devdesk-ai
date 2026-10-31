@@ -6,3 +6,4 @@ psycopg[binary]
 groq
 google-genai
 python-docx
+pypdf
