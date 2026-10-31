@@ -1,0 +1,58 @@
+{% extends "panel_base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Bug Tracker</h1>
+
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
+  <h2 class="font-bold text-cyan-300 mb-4">Report a Bug</h2>
+  <form method="post" class="grid md:grid-cols-2 gap-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="report_bug">
+    <input type="text" name="title" required placeholder="Bug title"
+           class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+    <select name="project" required class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+      <option value="">— Choose project —</option>
+      {% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>
+    <textarea name="description" rows="2" placeholder="What is wrong? Steps, error text..."
+              class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500 md:col-span-2"></textarea>
+    <select name="assigned_to" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+      <option value="">— Assign to (optional) —</option>
+      {% for u in users %}<option value="{{ u.id }}">{{ u.username }} ({{ u.role }})</option>{% endfor %}
+    </select>
+    <div>
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold transition">Report Bug</button>
+    </div>
+  </form>
+</div>
+
+<h2 class="font-bold text-cyan-300 mb-3">All Bugs</h2>
+<div class="space-y-4">
+  {% for b in bugs %}
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <div class="flex justify-between gap-4 flex-wrap">
+      <div>
+        <p class="font-bold">{{ b.title }}</p>
+        <p class="text-xs text-slate-400 mt-1">{{ b.project.name }} · reported by {{ b.reported_by.username }} · assigned to {{ b.assigned_to.username|default:"nobody" }}</p>
+        {% if b.description %}<p class="text-sm text-slate-300 mt-2">{{ b.description }}</p>{% endif %}
+      </div>
+      <span class="h-fit bg-red-900/40 text-red-300 text-xs px-2 py-1 rounded-full">{{ b.status }}</span>
+    </div>
+    <form method="post" class="flex gap-2 mt-4 flex-wrap">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_bug">
+      <input type="hidden" name="bug_id" value="{{ b.id }}">
+      <select name="status" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+        {% for s in statuses %}<option {% if b.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <select name="assigned_to" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+        <option value="">— Nobody —</option>
+        {% for u in users %}<option value="{{ u.id }}" {% if b.assigned_to_id == u.id %}selected{% endif %}>{{ u.username }}</option>{% endfor %}
+      </select>
+      <button class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-4 py-2 rounded-lg text-sm font-semibold border border-cyan-800/40 transition">Save</button>
+    </form>
+  </div>
+  {% empty %}
+  <p class="text-sm text-slate-400">No bugs reported yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

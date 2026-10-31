@@ -1,0 +1,8 @@
+Django>=5.1
+gunicorn
+whitenoise
+dj-database-url
+psycopg[binary]
+groq
+google-genai
+python-docx

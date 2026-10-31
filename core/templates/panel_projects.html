@@ -1,0 +1,72 @@
+{% extends "panel_base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Projects &amp; Tasks</h1>
+
+<div class="grid md:grid-cols-2 gap-6 mb-8">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-4">Add a Project</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_project">
+      <input type="text" name="name" required placeholder="Project name"
+             class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+      <input type="text" name="client_name" placeholder="Client name"
+             class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+      <select name="status" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+        <option>Active</option>
+        <option>On Hold</option>
+        <option>Completed</option>
+      </select>
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold transition">Add Project</button>
+    </form>
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-4">Assign a Task</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_task">
+      <input type="text" name="title" required placeholder="Task title"
+             class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+      <select name="project" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+        <option value="">— Choose project —</option>
+        {% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select>
+      <select name="assigned_to" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+        <option value="">— Unassigned —</option>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.username }} ({{ u.role }})</option>{% endfor %}
+      </select>
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold transition">Add Task</button>
+    </form>
+  </div>
+</div>
+
+<h2 class="font-bold text-cyan-300 mb-3">All Projects</h2>
+<div class="grid md:grid-cols-3 gap-4 mb-8">
+  {% for p in projects %}
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+    <p class="font-bold">{{ p.name }}</p>
+    <p class="text-xs text-slate-400 mt-1">Client: {{ p.client_name|default:"—" }}</p>
+    <p class="text-xs mt-2"><span class="bg-cyan-900/50 text-cyan-300 px-2 py-0.5 rounded-full">{{ p.status }}</span></p>
+    <p class="text-xs text-slate-400 mt-3">Tasks: {{ p.task_set.count }} · Bugs: {{ p.bug_set.count }}</p>
+  </div>
+  {% empty %}
+  <p class="text-sm text-slate-400">No projects yet — add the first one above.</p>
+  {% endfor %}
+</div>
+
+<h2 class="font-bold text-cyan-300 mb-3">Recent Tasks</h2>
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+  {% for t in tasks %}
+  <div class="border-b border-slate-800 py-2 last:border-0 flex justify-between gap-4">
+    <div>
+      <p class="text-sm font-medium">{{ t.title }}</p>
+      <p class="text-xs text-slate-400">{{ t.project.name }}</p>
+    </div>
+    <p class="text-xs text-slate-300 whitespace-nowrap">{{ t.assigned_to.username|default:"Unassigned" }} · {{ t.status }}</p>
+  </div>
+  {% empty %}
+  <p class="text-sm text-slate-400">No tasks yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
