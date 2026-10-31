@@ -596,7 +596,7 @@ def ask_ai_engine(question, doc_path=None, file_text=None):
     pdf_text = _read_pdf_text(doc_path)
     if pdf_text:
         context_parts.append(pdf_text[:20000])
-    db_text = _company_context_from_db()
+    db_text = _company_context_from_db(q_text)
     if db_text:
         context_parts.append(db_text)
     if file_text:
