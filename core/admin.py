@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import PermissionDenied
-from .models import User, Project, Task, Bug, Document, Employee
+from .models import (User, Project, Task, Bug, Document, Employee,
+                     ProjectMember, Meeting, CommitActivity)
 
 
 # ============================================================
@@ -38,9 +39,11 @@ class OwnerOnlyMixin:
 
 class CustomUserAdmin(OwnerOnlyMixin, UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
-        ("Role", {"fields": ("role",)}),
+        ("Role", {"fields": ("role", "skill", "github_username",
+                             "slack_user_id")}),
     )
-    list_display = ("username", "first_name", "role", "is_staff", "is_active")
+    list_display = ("username", "first_name", "role", "skill",
+                    "github_username", "is_staff", "is_active")
 
     def has_delete_permission(self, request, obj=None):
         # Only the owner may delete accounts at all...
@@ -74,6 +77,9 @@ admin.site.register(Project)
 admin.site.register(Task)
 admin.site.register(Bug)
 admin.site.register(Document)
+admin.site.register(ProjectMember)
+admin.site.register(Meeting)
+admin.site.register(CommitActivity)
 
 
 class EmployeeAdmin(OwnerOnlyMixin, admin.ModelAdmin):
