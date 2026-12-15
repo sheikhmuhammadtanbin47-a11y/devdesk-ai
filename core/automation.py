@@ -159,6 +159,11 @@ def _save_commit(project, sha, message, author_login, when, url,
             "url": url or "",
             "committed_at": when,
         })
+    if not created and user is not None and obj.user_id != user.id:
+        # Commit was synced before the member's GitHub username
+        # was set - link it to the member now.
+        obj.user = user
+        obj.save(update_fields=["user"])
     return created
 
 
@@ -167,13 +172,13 @@ def sync_github_commits(project, limit=50):
     tracker. Returns (new_count, error_text)."""
     repo = (project.github_repo or "").strip().strip("/")
     if not repo or "/" not in repo:
-        return 0, "Project-e GitHub repo bosano nai (owner/repo)."
+        return 0, "No GitHub repo set for this project (owner/repo)."
     if not _env("GITHUB_TOKEN"):
-        return 0, "GITHUB_TOKEN Render-e bosano nai."
+        return 0, "GITHUB_TOKEN is not set on Render."
     try:
         commits = _github_get(f"/repos/{repo}/commits?per_page={limit}")
     except Exception as e:
-        return 0, f"GitHub theke ana jayni: {e}"
+        return 0, f"Could not fetch from GitHub: {e}"
     new_count = 0
     for item in commits:
         commit = item.get("commit") or {}
@@ -266,8 +271,8 @@ def ai_solution(project, title, description, category):
             return str(answer).strip()
     except Exception:
         pass
-    return ("AI solution ekhono toiri hoyni (AI engine/key check koro). "
-            f"Category: {category}. Assigned member please check: {title}")
+    return ("AI solution could not be generated yet (check the AI engine/key). "
+            f"Category: {category}. Assigned member, please check: {title}")
 
 
 # ------------------------------------------------------------
@@ -448,7 +453,9 @@ def member_contribution(project, user):
     from .models import Bug, CommitActivity, Task
 
     today, week, month = _period_starts()
-    commits = CommitActivity.objects.filter(project=project, user=user)
+    commits = CommitActivity.objects.filter(project=project).filter(
+        Q(user=user) | Q(github_username__iexact=user.github_username)
+        if user.github_username else Q(user=user))
 
     def pack(since):
         qs = commits.filter(committed_at__gte=since)
