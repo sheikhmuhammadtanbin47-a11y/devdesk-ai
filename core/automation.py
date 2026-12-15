@@ -310,6 +310,9 @@ def _slack_signature_ok(request):
     return hmac.compare_digest(mine, sig)
 
 
+_RESUMING = set()
+_RESUME_LOCK = threading.Lock()
+
 BUG_WORDS = ["bug", "error", "issue", "problem", "not working",
              "kaj korche na", "kaj kore na", "broken", "fix",
              "সমস্যা", "কাজ করছে না", "এরর"]
@@ -565,6 +568,33 @@ def panel_project_detail(request, project_id):
             message = error or f"GitHub sync done. New commits: {count}"
         if action != "sync_github":
             return redirect(f"/api/panel/project/{project.id}/")
+
+    # If a bug's AI solution was interrupted (free server
+    # restart), finish it in the background when the project
+    # page is opened.
+    if request.method == "GET":
+        pending = Bug.objects.filter(
+            project=project,
+            ai_solution__icontains="being prepared")[:3]
+        for b in pending:
+            with _RESUME_LOCK:
+                if b.id in _RESUMING:
+                    continue
+                _RESUMING.add(b.id)
+            def _resume(bug=b):
+                from django.db import connection
+                try:
+                    create_bug_from_text(
+                        project, bug.title, bug.description,
+                        source=bug.source or "Slack",
+                        external_id=bug.external_id)
+                except Exception:
+                    pass
+                finally:
+                    with _RESUME_LOCK:
+                        _RESUMING.discard(bug.id)
+                    connection.close()
+            threading.Thread(target=_resume, daemon=True).start()
 
     today, week, month = _period_starts()
     members = ProjectMember.objects.filter(project=project) \
