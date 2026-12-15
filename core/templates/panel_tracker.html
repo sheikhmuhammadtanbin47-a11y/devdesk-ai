@@ -1,7 +1,7 @@
 {% extends "panel_base.html" %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-1">Work Tracker</h1>
-<p class="text-slate-400 text-sm mb-6">Ke ajke, ei soptahe, ei mashe ki code koreche — GitHub theke auto. Hours estimate.</p>
+<p class="text-slate-400 text-sm mb-6">Who coded what today, this week and this month — automatic from GitHub. Hours are an estimate.</p>
 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
   <table class="w-full text-sm">
     <tr class="text-left text-slate-400 text-xs uppercase">
@@ -20,7 +20,7 @@
       <td>{{ r.bugs_fixed }} fixed / {{ r.bugs_open }} open</td>
     </tr>
     {% empty %}
-    <tr><td colspan="8" class="py-3 text-slate-400">Age project khule member add koro, tarpor ekhane tracker dekhabe.</td></tr>
+    <tr><td colspan="8" class="py-3 text-slate-400">Open a project and add members first, then the tracker will show here.</td></tr>
     {% endfor %}
   </table>
 </div>

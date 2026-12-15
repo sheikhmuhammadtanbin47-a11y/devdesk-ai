@@ -12,16 +12,16 @@
 <!-- Goal -->
 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
   <h2 class="font-bold text-cyan-300 mb-2">Goal</h2>
-  <p class="text-sm">{{ project.goal|default:"Goal ekhono bosano nai — niche bosao." }}</p>
+  <p class="text-sm">{{ project.goal|default:"No goal set yet — set it below." }}</p>
   <div class="bg-slate-800 rounded-full h-3 mt-4">
     <div class="bg-cyan-500 h-3 rounded-full" style="width: {{ progress }}%"></div>
   </div>
   <p class="text-xs text-slate-400 mt-2">{{ done_tasks }} / {{ total_tasks }} tasks done ({{ progress }}%)</p>
-  <h3 class="font-semibold text-sm mt-4 mb-2">Goal complete korte baki:</h3>
+  <h3 class="font-semibold text-sm mt-4 mb-2">Remaining to complete the goal:</h3>
   {% for t in goal_left %}
   <p class="text-sm py-1 border-b border-slate-800 last:border-0">{{ t.title }}
     <span class="text-xs text-slate-400">· {{ t.assigned_to.username|default:"Unassigned" }} · {{ t.period }}{% if t.due_date %} · due {{ t.due_date }}{% endif %}</span></p>
-  {% empty %}<p class="text-sm text-emerald-300">Kichu baki nai. ✓</p>{% endfor %}
+  {% empty %}<p class="text-sm text-emerald-300">Nothing remaining. ✓</p>{% endfor %}
 </div>
 
 <!-- Next meeting + daily/weekly -->
@@ -32,17 +32,17 @@
     <p class="font-medium">{{ next_meeting.title }}</p>
     <p class="text-sm text-slate-400">{{ next_meeting.scheduled_at }}</p>
     {% if next_meeting.link %}<a class="text-cyan-300 text-sm" href="{{ next_meeting.link }}">Join link</a>{% endif %}
-    {% else %}<p class="text-sm text-slate-400">Meeting bosano nai.</p>{% endif %}
+    {% else %}<p class="text-sm text-slate-400">No meeting scheduled.</p>{% endif %}
   </div>
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-    <h2 class="font-bold text-cyan-300 mb-3">Daily Tasks Baki</h2>
+    <h2 class="font-bold text-cyan-300 mb-3">Daily Tasks Remaining</h2>
     {% for t in daily_left %}<p class="text-sm py-1">{{ t.title }} <span class="text-xs text-slate-400">· {{ t.assigned_to.username|default:"Unassigned" }}</span></p>
-    {% empty %}<p class="text-sm text-slate-400">Ajker daily task baki nai.</p>{% endfor %}
+    {% empty %}<p class="text-sm text-slate-400">No daily tasks remaining today.</p>{% endfor %}
   </div>
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-    <h2 class="font-bold text-cyan-300 mb-3">Weekly Tasks Baki</h2>
+    <h2 class="font-bold text-cyan-300 mb-3">Weekly Tasks Remaining</h2>
     {% for t in weekly_left %}<p class="text-sm py-1">{{ t.title }} <span class="text-xs text-slate-400">· {{ t.assigned_to.username|default:"Unassigned" }}</span></p>
-    {% empty %}<p class="text-sm text-slate-400">Weekly task baki nai.</p>{% endfor %}
+    {% empty %}<p class="text-sm text-slate-400">No weekly tasks remaining.</p>{% endfor %}
   </div>
 </div>
 
@@ -64,18 +64,18 @@
       <td>{{ c.bugs_fixed }} fixed / {{ c.bugs_open }} open</td>
     </tr>
     {% empty %}
-    <tr><td colspan="7" class="py-3 text-slate-400">Member add koro niche theke. Frontend member add korle frontend bug auto tar kache jabe.</td></tr>
+    <tr><td colspan="7" class="py-3 text-slate-400">Add members below. A frontend bug will automatically go to the frontend member.</td></tr>
     {% endfor %}
   </table>
-  <p class="text-xs text-slate-500 mt-3">Hours = GitHub commit theke estimate, exact na.</p>
+  <p class="text-xs text-slate-500 mt-3">Hours are estimated from GitHub commits, not exact.</p>
   <form method="post" class="mt-4">
     {% csrf_token %}<input type="hidden" name="action" value="sync_github">
-    <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">GitHub theke ekhon sync koro</button>
+    <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">Sync from GitHub now</button>
   </form>
 </div>
 
 <!-- Open bugs with AI solution -->
-<h2 class="font-bold text-cyan-300 mb-3">Open Bugs (AI solution shoho)</h2>
+<h2 class="font-bold text-cyan-300 mb-3">Open Bugs (with AI solution)</h2>
 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
   {% for b in open_bugs %}
   <div class="border-b border-slate-800 py-3 last:border-0">
@@ -84,7 +84,7 @@
       <span class="text-xs text-slate-400">{{ b.source }} · {{ b.assigned_to.username|default:"Unassigned" }}</span></p>
     {% if b.ai_solution %}<p class="text-xs text-slate-300 mt-2 whitespace-pre-wrap">{{ b.ai_solution }}</p>{% endif %}
   </div>
-  {% empty %}<p class="text-sm text-slate-400">Open bug nai. Slack theke bug ele ekhane auto asbe.</p>{% endfor %}
+  {% empty %}<p class="text-sm text-slate-400">No open bugs. Bugs from Slack will appear here automatically.</p>{% endfor %}
 </div>
 
 <!-- Recent commits -->
@@ -93,13 +93,13 @@
   {% for c in recent_commits %}
   <p class="text-sm py-1 border-b border-slate-800 last:border-0">{{ c.message }}
     <span class="text-xs text-slate-400">· {{ c.github_username }} · {{ c.committed_at }} · +{{ c.additions }}/-{{ c.deletions }}</span></p>
-  {% empty %}<p class="text-sm text-slate-400">Commit ekhono aseni. Project-e GitHub repo bosiye sync koro.</p>{% endfor %}
+  {% empty %}<p class="text-sm text-slate-400">No commits yet. Set the GitHub repo for this project and sync.</p>{% endfor %}
 </div>
 
 <!-- Setup forms -->
 <div class="grid md:grid-cols-2 gap-6">
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-    <h2 class="font-bold text-cyan-300 mb-4">Member Add Koro</h2>
+    <h2 class="font-bold text-cyan-300 mb-4">Add Member</h2>
     <form method="post" class="space-y-3">
       {% csrf_token %}<input type="hidden" name="action" value="add_member">
       <select name="user" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
@@ -113,7 +113,7 @@
     </form>
   </div>
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-    <h2 class="font-bold text-cyan-300 mb-4">Task Add Koro</h2>
+    <h2 class="font-bold text-cyan-300 mb-4">Add Task</h2>
     <form method="post" class="space-y-3">
       {% csrf_token %}<input type="hidden" name="action" value="add_task">
       <input type="text" name="title" required placeholder="Task title" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
@@ -129,7 +129,7 @@
     </form>
   </div>
   <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-    <h2 class="font-bold text-cyan-300 mb-4">Meeting Bosao</h2>
+    <h2 class="font-bold text-cyan-300 mb-4">Schedule Meeting</h2>
     <form method="post" class="space-y-3">
       {% csrf_token %}<input type="hidden" name="action" value="add_meeting">
       <input type="text" name="title" required placeholder="Meeting title" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
