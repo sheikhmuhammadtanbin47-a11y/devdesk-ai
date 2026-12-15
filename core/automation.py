@@ -24,6 +24,7 @@ import hmac
 import json
 import os
 import re
+import threading
 import time
 import urllib.request
 import urllib.error
@@ -320,18 +321,29 @@ def create_bug_from_text(project, title, description, source,
     auto-assign the right member, tell them on Slack."""
     from .models import Bug
 
-    if external_id and Bug.objects.filter(
-            external_id=external_id).exists():
-        return None  # already came in once - no duplicate
+    bug = None
+    if external_id:
+        bug = Bug.objects.filter(external_id=external_id).first()
+        if bug is not None and bug.ai_solution and \
+                "being prepared" not in bug.ai_solution:
+            return None  # already handled - no duplicate
     category = classify_issue(title + " " + (description or ""))
     assignee = choose_assignee(project, category)
+    if bug is None:
+        # Save the bug FIRST, before the slow AI call, so it is
+        # never lost if the free server restarts mid-solution.
+        bug = Bug.objects.create(
+            title=title[:255], description=description or "",
+            project=project, reported_by=reported_by,
+            assigned_to=assignee, status="Open", category=category,
+            ai_solution="AI solution is being prepared...",
+            source=source, external_id=external_id or "")
     solution = ai_solution(project, title, description, category)
-    bug = Bug.objects.create(
-        title=title[:255], description=description or "",
-        project=project, reported_by=reported_by,
-        assigned_to=assignee, status="Open", category=category,
-        ai_solution=solution, source=source,
-        external_id=external_id or "")
+    bug.ai_solution = solution
+    bug.category = category
+    if assignee is not None:
+        bug.assigned_to = assignee
+    bug.save(update_fields=["ai_solution", "category", "assigned_to"])
     if project.slack_channel_id:
         who = "unassigned"
         if assignee is not None:
@@ -374,9 +386,20 @@ def slack_events(request):
     project = Project.objects.filter(slack_channel_id=channel).first()
     if project is None:
         return JsonResponse({"ok": True, "note": "channel not mapped"})
-    create_bug_from_text(
-        project, text.splitlines()[0][:255], text, source="Slack",
-        external_id=f"slack:{channel}:{event.get('ts', '')}")
+    # Answer Slack at once (it waits only ~3 seconds) and do the
+    # slow AI work in a background thread.
+    def _work():
+        from django.db import connection
+        try:
+            create_bug_from_text(
+                project, text.splitlines()[0][:255], text,
+                source="Slack",
+                external_id=f"slack:{channel}:{event.get('ts', '')}")
+        except Exception:
+            pass
+        finally:
+            connection.close()
+    threading.Thread(target=_work, daemon=True).start()
     return JsonResponse({"ok": True})
 
 
