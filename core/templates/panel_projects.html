@@ -49,6 +49,7 @@
     <p class="text-xs text-slate-400 mt-1">Client: {{ p.client_name|default:"—" }}</p>
     <p class="text-xs mt-2"><span class="bg-cyan-900/50 text-cyan-300 px-2 py-0.5 rounded-full">{{ p.status }}</span></p>
     <p class="text-xs text-slate-400 mt-3">Tasks: {{ p.task_set.count }} · Bugs: {{ p.bug_set.count }}</p>
+    <a href="/api/panel/project/{{ p.id }}/" class="inline-block mt-3 bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">Open Project →</a>
   </div>
   {% empty %}
   <p class="text-sm text-slate-400">No projects yet — add the first one above.</p>

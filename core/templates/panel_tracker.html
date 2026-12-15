@@ -1,0 +1,27 @@
+{% extends "panel_base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">Work Tracker</h1>
+<p class="text-slate-400 text-sm mb-6">Ke ajke, ei soptahe, ei mashe ki code koreche — GitHub theke auto. Hours estimate.</p>
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 overflow-x-auto">
+  <table class="w-full text-sm">
+    <tr class="text-left text-slate-400 text-xs uppercase">
+      <th class="py-2">Project</th><th>Member</th><th>Skill</th>
+      <th>Today</th><th>This Week</th><th>This Month</th><th>Tasks</th><th>Bugs</th>
+    </tr>
+    {% for r in rows %}
+    <tr class="border-t border-slate-800">
+      <td class="py-2"><a class="text-cyan-300" href="/api/panel/project/{{ r.project.id }}/">{{ r.project.name }}</a></td>
+      <td class="font-medium">{{ r.user.first_name|default:r.user.username }}</td>
+      <td>{{ r.skill }}</td>
+      <td>{{ r.today.commits }} commits · ~{{ r.today.hours }}h</td>
+      <td>{{ r.week.commits }} commits · {{ r.week.lines }} lines · ~{{ r.week.hours }}h</td>
+      <td>{{ r.month.commits }} commits · {{ r.month.lines }} lines · ~{{ r.month.hours }}h</td>
+      <td>{{ r.tasks_done }} done / {{ r.tasks_left }} left</td>
+      <td>{{ r.bugs_fixed }} fixed / {{ r.bugs_open }} open</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="py-3 text-slate-400">Age project khule member add koro, tarpor ekhane tracker dekhabe.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

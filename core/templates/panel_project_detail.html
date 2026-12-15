@@ -1,0 +1,153 @@
+{% extends "panel_base.html" %}
+{% block content %}
+<a href="/api/panel/projects/" class="text-cyan-300 text-sm">← All Projects</a>
+<h1 class="text-2xl font-bold mt-2">{{ project.name }}</h1>
+<p class="text-slate-400 text-sm mb-6">
+  Client: {{ project.client_name|default:"—" }} · {{ project.status }}
+  {% if project.deadline %}· Deadline: {{ project.deadline }}{% endif %}
+  {% if project.github_repo %}· GitHub: {{ project.github_repo }}{% endif %}
+</p>
+{% if message %}<p class="bg-slate-900 border border-cyan-800 text-cyan-200 rounded-lg px-4 py-3 text-sm mb-6">{{ message }}</p>{% endif %}
+
+<!-- Goal -->
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
+  <h2 class="font-bold text-cyan-300 mb-2">Goal</h2>
+  <p class="text-sm">{{ project.goal|default:"Goal ekhono bosano nai — niche bosao." }}</p>
+  <div class="bg-slate-800 rounded-full h-3 mt-4">
+    <div class="bg-cyan-500 h-3 rounded-full" style="width: {{ progress }}%"></div>
+  </div>
+  <p class="text-xs text-slate-400 mt-2">{{ done_tasks }} / {{ total_tasks }} tasks done ({{ progress }}%)</p>
+  <h3 class="font-semibold text-sm mt-4 mb-2">Goal complete korte baki:</h3>
+  {% for t in goal_left %}
+  <p class="text-sm py-1 border-b border-slate-800 last:border-0">{{ t.title }}
+    <span class="text-xs text-slate-400">· {{ t.assigned_to.username|default:"Unassigned" }} · {{ t.period }}{% if t.due_date %} · due {{ t.due_date }}{% endif %}</span></p>
+  {% empty %}<p class="text-sm text-emerald-300">Kichu baki nai. ✓</p>{% endfor %}
+</div>
+
+<!-- Next meeting + daily/weekly -->
+<div class="grid md:grid-cols-3 gap-6 mb-6">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-3">Next Meeting</h2>
+    {% if next_meeting %}
+    <p class="font-medium">{{ next_meeting.title }}</p>
+    <p class="text-sm text-slate-400">{{ next_meeting.scheduled_at }}</p>
+    {% if next_meeting.link %}<a class="text-cyan-300 text-sm" href="{{ next_meeting.link }}">Join link</a>{% endif %}
+    {% else %}<p class="text-sm text-slate-400">Meeting bosano nai.</p>{% endif %}
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-3">Daily Tasks Baki</h2>
+    {% for t in daily_left %}<p class="text-sm py-1">{{ t.title }} <span class="text-xs text-slate-400">· {{ t.assigned_to.username|default:"Unassigned" }}</span></p>
+    {% empty %}<p class="text-sm text-slate-400">Ajker daily task baki nai.</p>{% endfor %}
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-3">Weekly Tasks Baki</h2>
+    {% for t in weekly_left %}<p class="text-sm py-1">{{ t.title }} <span class="text-xs text-slate-400">· {{ t.assigned_to.username|default:"Unassigned" }}</span></p>
+    {% empty %}<p class="text-sm text-slate-400">Weekly task baki nai.</p>{% endfor %}
+  </div>
+</div>
+
+<!-- Members + contribution -->
+<h2 class="font-bold text-cyan-300 mb-3">Members &amp; Contribution</h2>
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 overflow-x-auto">
+  <table class="w-full text-sm">
+    <tr class="text-left text-slate-400 text-xs uppercase">
+      <th class="py-2">Member</th><th>Skill</th><th>Today</th><th>This Week</th><th>This Month</th><th>Tasks</th><th>Bugs</th>
+    </tr>
+    {% for c in contributions %}
+    <tr class="border-t border-slate-800">
+      <td class="py-2 font-medium">{{ c.user.first_name|default:c.user.username }}</td>
+      <td>{{ c.skill }}</td>
+      <td>{{ c.today.commits }} commits · ~{{ c.today.hours }}h</td>
+      <td>{{ c.week.commits }} commits · {{ c.week.lines }} lines · ~{{ c.week.hours }}h</td>
+      <td>{{ c.month.commits }} commits · {{ c.month.lines }} lines · ~{{ c.month.hours }}h</td>
+      <td>{{ c.tasks_done }} done / {{ c.tasks_left }} left</td>
+      <td>{{ c.bugs_fixed }} fixed / {{ c.bugs_open }} open</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="py-3 text-slate-400">Member add koro niche theke. Frontend member add korle frontend bug auto tar kache jabe.</td></tr>
+    {% endfor %}
+  </table>
+  <p class="text-xs text-slate-500 mt-3">Hours = GitHub commit theke estimate, exact na.</p>
+  <form method="post" class="mt-4">
+    {% csrf_token %}<input type="hidden" name="action" value="sync_github">
+    <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">GitHub theke ekhon sync koro</button>
+  </form>
+</div>
+
+<!-- Open bugs with AI solution -->
+<h2 class="font-bold text-cyan-300 mb-3">Open Bugs (AI solution shoho)</h2>
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6">
+  {% for b in open_bugs %}
+  <div class="border-b border-slate-800 py-3 last:border-0">
+    <p class="text-sm font-medium">{{ b.title }}
+      <span class="bg-red-900/50 text-red-300 px-2 py-0.5 rounded-full text-xs">{{ b.category }}</span>
+      <span class="text-xs text-slate-400">{{ b.source }} · {{ b.assigned_to.username|default:"Unassigned" }}</span></p>
+    {% if b.ai_solution %}<p class="text-xs text-slate-300 mt-2 whitespace-pre-wrap">{{ b.ai_solution }}</p>{% endif %}
+  </div>
+  {% empty %}<p class="text-sm text-slate-400">Open bug nai. Slack theke bug ele ekhane auto asbe.</p>{% endfor %}
+</div>
+
+<!-- Recent commits -->
+<h2 class="font-bold text-cyan-300 mb-3">Recent Code (GitHub)</h2>
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8">
+  {% for c in recent_commits %}
+  <p class="text-sm py-1 border-b border-slate-800 last:border-0">{{ c.message }}
+    <span class="text-xs text-slate-400">· {{ c.github_username }} · {{ c.committed_at }} · +{{ c.additions }}/-{{ c.deletions }}</span></p>
+  {% empty %}<p class="text-sm text-slate-400">Commit ekhono aseni. Project-e GitHub repo bosiye sync koro.</p>{% endfor %}
+</div>
+
+<!-- Setup forms -->
+<div class="grid md:grid-cols-2 gap-6">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-4">Member Add Koro</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}<input type="hidden" name="action" value="add_member">
+      <select name="user" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+        <option value="">— Member —</option>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+      </select>
+      <select name="skill" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+        {% for value, label in skills %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">Add Member</button>
+    </form>
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-4">Task Add Koro</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}<input type="hidden" name="action" value="add_task">
+      <input type="text" name="title" required placeholder="Task title" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <select name="assigned_to" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+        <option value="">— Unassigned —</option>
+        {% for u in users %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+      </select>
+      <select name="period" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+        <option>Daily</option><option>Weekly</option><option>Monthly</option><option selected>General</option>
+      </select>
+      <input type="date" name="due_date" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">Add Task</button>
+    </form>
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-4">Meeting Bosao</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}<input type="hidden" name="action" value="add_meeting">
+      <input type="text" name="title" required placeholder="Meeting title" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <input type="datetime-local" name="scheduled_at" required class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <input type="url" name="link" placeholder="Meeting link (optional)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">Add Meeting</button>
+    </form>
+  </div>
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+    <h2 class="font-bold text-cyan-300 mb-4">Project Setup</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}<input type="hidden" name="action" value="save_project">
+      <textarea name="goal" placeholder="Project goal" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">{{ project.goal }}</textarea>
+      <input type="text" name="github_repo" value="{{ project.github_repo }}" placeholder="GitHub repo: owner/repo" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <input type="text" name="slack_channel_id" value="{{ project.slack_channel_id }}" placeholder="Slack channel ID: C0123ABC" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <input type="date" name="deadline" value="{{ project.deadline|date:'Y-m-d' }}" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm">
+      <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 rounded-lg text-sm font-semibold">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
